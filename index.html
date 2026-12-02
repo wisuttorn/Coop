@@ -266,8 +266,7 @@ function actBody(o){const key=ak(o);const ph=effPhase(o);const a=A[key]||{};cons
   if(S.st.groups_locked)h+='<div class="card wa">วิทยากรล็อกกลุ่มแล้ว กรุณาแจ้งวิทยากรหากยังไม่ได้เลือกกลุ่ม</div>';
   else h+=`<div class="card pu"><h3>เลือกกลุ่มของท่าน</h3><div class="gpick">${[1,2,3,4,5,6,7].map(n=>`<button class="btn" onclick="UI.grp(${o.n},${n})">กลุ่ม ${n}<small id="gc-${n}"></small></button>`).join('')}</div></div>`;
   return h}
- if(!host&&ph==='idle'){return h+'<div class="card c" style="padding:30px"><h3>กรุณารอวิทยากรเปิดรับคำตอบ</h3><div class="mu">หน้านี้จะเปิดให้ตอบอัตโนมัติเมื่อวิทยากรกดเปิดรับ</div></div>'}
- if(!host&&o.mode==='grp'&&!g&&ph!=='revealed')return h+'<div class="card wa">กิจกรรมนี้ปิดรับแล้ว และท่านยังไม่ได้เลือกกลุ่ม</div>';
+  if(!host&&o.mode==='grp'&&!g&&ph==='closed')return h+'<div class="card wa">กิจกรรมนี้ปิดรับแล้ว และท่านยังไม่ได้เลือกกลุ่ม</div>';
  h+=`<div id="team-${o.n}"></div><div id="chart-${o.n}"></div>`;
  let items=o.items;let pageH='';
  if(o.paged||items.length>6){const ps=o.paged||5;const np=Math.ceil(items.length/ps);const p=Math.min(PG[o.n]||0,np-1);items=items.slice(p*ps,p*ps+ps);
@@ -355,7 +354,7 @@ const ONE=(t,k)=>({k,t});
 /* ====== ส่วนที่ 0: เริ่มต้น ====== */
 add({sec:0,nohead:1,title:'ปก',html:`<div class="cover"><div class="tag pu">โครงการ Mini สหกรณ์การเกษตร</div><h1>การวิเคราะห์งบการเงิน<br>และฐานะการเงินของสหกรณ์</h1><p class="dt">สำหรับผู้บริหารสหกรณ์การเกษตรภาคเหนือ</p><p class="dt"><b>12 ธันวาคม 2569</b></p><p class="dt">โดย อ.ดร. วิสุทธร จิตอารี</p><p class="mu">Chiang Mai University Business School</p><div style="margin:14px auto 0;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%"><style>.qrc svg{width:100% !important;height:auto !important;max-width:none !important;display:block}</style><div class="qrc" style="width:170px;max-width:60vw;background:#fff;padding:6px;border:1px solid var(--bd,#ddd);border-radius:12px">${window.QR_SVG}</div><b>สแกน QR เพื่อเข้าร่วม</b><span class="sm" style="word-break:break-all">${window.SITE_URL}</span><span class="sm mu">หน้าจอจะเลื่อนตามวิทยากร ดูย้อนหลังได้เอง ไม่ต้องล็อกอิน</span></div></div>`});
 add({sec:0,title:'วัตถุประสงค์และสารบัญ',render:()=>`<div class="grid g2"><div class="card pu"><h3>เมื่อจบการอบรม ท่านจะ</h3><ul><li>อ่านงบการเงินสหกรณ์การเกษตรทั้ง 4 ชุดได้อย่างถูกต้อง</li><li>ตีความอัตราส่วนทางการเงินโดยเทียบกับสหกรณ์ขนาดเดียวกัน</li><li>วิเคราะห์สาเหตุของผลการดำเนินงานและเสนอแนวทางแก้ไข</li><li>เข้าใจเกณฑ์การจัดชั้นสหกรณ์และจุดที่ต้องพัฒนา</li></ul></div><div class="card"><h3>สารบัญ</h3><ol style="margin:0;padding-left:1.3rem">${SEC.slice(1,8).map((s,i)=>`<li>${s.n}</li>`).join('')}</ol><p class="sm mu">ภาคผนวก: การจัดชั้นสหกรณ์ · เอกสารอ้างอิง</p></div></div>`});
-add({sec:0,act:1,mode:'ind',title:'โพลเปิดการอบรม',topic:'โพล',intro:'',
+add({sec:0,act:1,mode:'ind',title:'ท่านคือใคร',topic:'โพล',intro:'',
  pre:()=>tbl(['ขนาดสหกรณ์การเกษตร (รายงานกรมตรวจบัญชีสหกรณ์)','จำนวนสหกรณ์','สินทรัพย์เฉลี่ยต่อแห่ง (ล้านบาท)','สมาชิกเฉลี่ย (คน)'],SZ.slice(0,5).map((s,i)=>[s,SZN[i].toLocaleString(),SZA[i],SZM[i].toLocaleString()]),{n:[1,2,3]}),
  items:[{k:'first',type:'single',q:'ท่านเปิดดูส่วนใดของงบการเงินเป็นอันดับแรก',opts:[ONE('งบแสดงฐานะการเงิน','bs'),ONE('งบกำไรขาดทุน','pl'),ONE('งบกระแสเงินสด','cf'),ONE('หมายเหตุประกอบงบ','nt'),ONE('บรรทัดกำไรสุทธิ','np')]},
  {k:'size',type:'single',q:'สหกรณ์ของท่านจัดอยู่ในขนาดใด',opts:[...SZ.slice(0,5).map((s,i)=>ONE(s,'z'+i)),ONE('ไม่แน่ใจ','zx')]}]});
