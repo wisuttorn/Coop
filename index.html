@@ -74,10 +74,18 @@ tr.hl td{background:#fff8e6}
 .status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .pill{border-radius:999px;padding:3px 12px;font-size:.85rem;font-weight:700}
 .pill.idle{background:#eceef2;color:#444} .pill.open{background:var(--ok2);color:var(--ok)} .pill.closed{background:var(--wa2);color:var(--wa)} .pill.revealed{background:var(--pu2);color:var(--pu)}
-.drow{display:grid;grid-template-columns:minmax(80px,38%) 1fr auto;gap:8px;align-items:center;margin:3px 0;font-size:.88rem}
-.drow .db{height:14px;background:#eef0f4;border-radius:7px;overflow:hidden}
-.drow .db i{display:block;height:100%;background:var(--pu);border-radius:7px}
-.drow.ok .db i{background:var(--ok)} .drow.ok .dl{font-weight:700;color:var(--ok)}
+.drow{display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;gap:12px;align-items:center;margin:10px 0;font-size:.95rem}
+.drow .db{height:26px;background:#eceff5;border-radius:999px;overflow:hidden;box-shadow:inset 0 1px 3px #0001}
+.drow .db i{display:block;height:100%;min-width:4px;background:linear-gradient(90deg,#5e2b97,#9b6fe0);border-radius:999px;transition:width .7s cubic-bezier(.2,.8,.2,1);box-shadow:0 2px 6px #5e2b9733}
+.drow b{min-width:3.6em;text-align:right}
+.drow.ok .db i{background:linear-gradient(90deg,#0b7a60,#3fcf9c);box-shadow:0 2px 6px #0b7a6044}
+.drow.ok .dl{font-weight:700;color:var(--ok)}.drow.ok .dl::before{content:'✓ '}
+.drow.dim .db i{opacity:.45}
+.dchart{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.donut{width:150px;height:150px;border-radius:50%;position:relative;flex:none;box-shadow:0 4px 14px #0002}
+.donut::after{content:attr(data-n);position:absolute;inset:28%;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;text-align:center;line-height:1.1}
+.dchart .bw{flex:1;min-width:240px}@media(max-width:640px){.drow{grid-template-columns:1fr auto;gap:4px 10px}.drow .dl{grid-column:1/-1}.drow .db{grid-column:1}.dchart{justify-content:center}}
+.sw{display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:6px;vertical-align:baseline}
 .stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--ln);margin:4px 0}
 .stack i{display:block;height:100%}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;margin:4px 0 10px}
@@ -175,7 +183,7 @@ const f=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maxim
 const cid=lsGet('coop_cid',null)||(()=>{const v=uuid();lsSet('coop_cid',v);return v})();
 const SEC=[{n:'เริ่มต้น'},{n:'งบการเงิน 4 ชุด'},{n:'งบแสดงฐานะการเงิน'},{n:'ผลการดำเนินงานและกระแสเงินสด'},{n:'อัตราส่วนและค่าเฉลี่ยกลุ่ม'},{n:'กรณีศึกษา'},{n:'การจัดสรรกำไร'},{n:'สรุป'},{n:'ภาคผนวก'},{n:'เอกสารอ้างอิง'}];
 const PH={idle:'รอวิทยากรเปิดรับคำตอบ',open:'เปิดรับคำตอบ',closed:'ปิดรับคำตอบแล้ว',revealed:'เฉลยแล้ว'};
-const S={idx:0,follow:true,host:/#host|[?&]host/.test(location.href),pass:sessionStorage.getItem('coop_pw')||'',st:{current_slide:1,open_activity:null,phase:'idle',groups_locked:false},online:false,fs:lsGet('coop_fs2',1.25),tm:null};
+const S={idx:0,follow:true,host:/#host|[?&]host/.test(location.href),pass:sessionStorage.getItem('coop_pw')||'',st:{current_slide:1,open_activity:null,phase:'idle',groups_locked:false},online:false,fs:lsGet('coop_fs3',1.5),tm:null};
 const A=lsGet('coop_ans',{}),G=lsGet('coop_grp',{}),RV=lsGet('coop_rv',{}),PG={},SENT={},RES={},LS={};
 const SL=[];
 function add(o){o.n=SL.length+1;SL.push(o);return o}
@@ -197,7 +205,7 @@ async function api(p,o={}){const r=await fetch(SB+'/rest/v1/'+p,{...o,headers:{a
 function toast(m){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:10px 16px;border-radius:10px;z-index:90;max-width:90vw';document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3500)}
 async function hostSet(args){const r=await api('rpc/coop_host_set_state',{method:'POST',body:JSON.stringify({p_pass:S.pass,...args})});S.st=r;return r}
 async function pollState(){try{const r=await api('coop_lecture_state?select=*&id=eq.1');if(r&&r[0]){S.online=true;applyState(r[0])}}catch(e){S.online=false}foot()}
-function applyState(st){const old=S.st;S.st=st;if(st.phase==='revealed'&&st.open_activity){RV[st.open_activity]=1;lsSet('coop_rv',RV)}
+function applyState(st){const old=S.st;S.st=st;S.maxSeen=Math.max(S.maxSeen||0,st.current_slide||0);if(st.phase==='revealed'&&st.open_activity){RV[st.open_activity]=1;lsSet('coop_rv',RV)}
  let need=false;
  if(!S.host&&S.follow&&SL[st.current_slide-1]&&st.current_slide-1!==S.idx){S.idx=st.current_slide-1;need=true}
  if(old.open_activity!==st.open_activity||old.phase!==st.phase||old.groups_locked!==st.groups_locked)need=true;
@@ -213,12 +221,12 @@ function draw(){const o=SL[S.idx];const ch=lastIdx!==S.idx;lastIdx=S.idx;clearIn
 function chrome(){const o=SL[S.idx];$('#chips').innerHTML=SEC.map((s,i)=>`<button class="chip ${i===o.sec?'on':''}" onclick="UI.sec(${i})">${s.n}</button>`).join('');
  const on=$('#chips .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
  $('#ht2').textContent=SEC[o.sec].n+' · สไลด์ '+o.n+'/'+SL.length;foot();banner();hostBar();document.title=o.n+'. '+(o.title||'').replace(/<[^>]+>/g,'')+' | Mini สหกรณ์การเกษตร'}
-function foot(){const m=$('#fmid');if(!m)return;m.innerHTML=`<span class="dot ${S.online?'on':''}"></span>${S.host?'โหมดวิทยากร':(S.follow?'ตามวิทยากร':'ดูเอง')} · ${S.idx+1}/${SL.length}`}
+function foot(){const m=$('#fmid');if(!m)return;m.innerHTML=`<span class="dot ${S.online?'on':''}"></span>${S.host?(SL[S.idx].act&&S.st.open_activity===ak(SL[S.idx])&&S.st.phase==='open'?'แตะ ▶ เพื่อเฉลย':'โหมดวิทยากร'):(S.follow?'ตามวิทยากร':'ดูเอง')} · ${S.idx+1}/${SL.length}`}
 function banner(){const b=$('#banner');if(S.host||S.follow){b.innerHTML='';return}b.innerHTML=`<button onclick="UI.back()">↩ กลับไปตามวิทยากร (สไลด์ ${S.st.current_slide})</button>`}
 function drawer(){const el=$('#drawerpn');let h='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem">สารบัญ</b><button class="btn sm" onclick="UI.toc(0)">ปิด</button></div>';
  SEC.forEach((s,i)=>{const L=SL.filter(x=>x.sec===i);if(!L.length)return;h+=`<h3>${s.n}</h3>`+L.map(x=>`<button class="li ${x.n-1===S.idx?'on':''}" onclick="UI.go(${x.n-1})"><span class="no">${x.n}</span><span>${(x.toc||x.title||'').replace(/<[^>]+>/g,'')}${x.act?(x.mode==='grp'?' <span class="tag gr">กลุ่ม</span>':' <span class="tag pu">บุคคล</span>'):''}</span></button>`).join('')});el.innerHTML=h}
 /* ====== กิจกรรม ====== */
-const effPhase=o=>{const k=ak(o);return S.st.open_activity===k?S.st.phase:(RV[k]?'revealed':'idle')};
+const effPhase=o=>{const k=ak(o);if(S.st.open_activity===k)return S.st.phase==='closed'?'revealed':S.st.phase;if(S.host||RV[k]||(S.maxSeen||0)>o.n)return 'revealed';return 'idle'};
 function dist(it,rows){const c={};const who=new Set();rows.filter(r=>r.item_key===it.k).forEach(r=>{who.add(r.client_id);(Array.isArray(r.answer)?r.answer:[r.answer]).forEach(v=>c[v]=(c[v]||0)+1)});return{c,n:who.size}}
 function teamCalc(o,rows,mem){const gm={};mem.forEach(m=>gm[m.client_id]=m.group_no);const R={};for(let g=1;g<=7;g++)R[g]={score:0,max:0,ans:{},n:0,answered:0};mem.forEach(m=>{if(R[m.group_no])R[m.group_no].n++});
  o.items.forEach(it=>{const mp=it.correct===undefined?0:(it.type==='single'?1:Math.min(it.max,it.correct.length));for(let g=1;g<=7;g++)R[g].max+=mp;
@@ -233,7 +241,11 @@ async function fetchRes(o){const key=ak(o);const [rows,mem]=await Promise.all([a
 async function getRes(o,age=6000){const r=RES[ak(o)];if(r&&Date.now()-r.t<age)return r;return fetchRes(o)}
 function distHtml(o,it,d,ph){if(!d.n)return '<div class="sm mu">ยังไม่มีผู้ตอบ</div>';
  if(o.compact){if(ph!=='revealed')return `<span class="sm mu">ตอบแล้ว ${d.n} คน</span>`;const ok=Object.keys(d.c).filter(k=>isCorrect(it,k)).reduce((s,k)=>s+d.c[k],0);const tot=Object.values(d.c).reduce((s,v)=>s+v,0)||1;return `<span class="sm"><b>${Math.round(ok/tot*100)}%</b> ตอบถูก (${d.n} คน)</span>`}
- return it.opts.map(op=>{const v=d.c[op.k]||0,p=Math.round(v/d.n*100);const ok=ph==='revealed'&&it.correct!==undefined&&isCorrect(it,op.k);return `<div class="drow ${ok?'ok':''}"><span class="dl">${op.t}</span><span class="db"><i style="width:${p}%"></i></span><b>${v} (${p}%)</b></div>`}).join('')+`<div class="sm mu">ผู้ตอบ ${d.n} คน</div>`}
+ const PAL=['#5e2b97','#0e7c8c','#e08a00','#d6457a','#3b82f6','#7c8a3a','#a05a2c','#6b7280'];const rv=ph==='revealed'&&it.correct!==undefined;
+ const tot=Object.values(d.c).reduce((s,v)=>s+v,0)||1;let acc=0;
+ const seg=it.opts.map((op,i)=>{const v=d.c[op.k]||0;const a0=acc/tot*100;acc+=v;return `${rv?(isCorrect(it,op.k)?'#0b7a60':'#c9ced8'):PAL[i%8]} ${a0}% ${acc/tot*100}%`}).join(',');
+ const rows=it.opts.map((op,i)=>{const v=d.c[op.k]||0,p=Math.round(v/(it.type==='single'?tot:d.n)*100);const ok=rv&&isCorrect(it,op.k);return `<div class="drow ${ok?'ok':''} ${rv&&!ok?'dim':''}"><span class="dl"><i class="sw" style="background:${rv?(ok?'#0b7a60':'#c9ced8'):PAL[i%8]}"></i>${op.t}</span><span class="db"><i style="width:${p}%;${ok||rv?'':'background:linear-gradient(90deg,'+PAL[i%8]+','+PAL[i%8]+'bb)'}"></i></span><b>${v} (${p}%)</b></div>`}).join('');
+ return `<div class="dchart"><div class="donut" style="background:conic-gradient(${seg})" data-n="${d.n} คน"></div><div class="bw">${rows}</div></div><div class="sm mu">ผู้ตอบ ${d.n} คน${it.type!=='single'?' (เลือกได้หลายข้อ)':''}</div>`}
 function paintChart(o,r,ph){const c=$(`#chart-${o.n}`);if(!c)return;if(!(S.host||ph==='revealed')||!hasCorrect(o)){c.innerHTML='';return}
  let h='';const key=ak(o);
  if(o.mode==='grp'){const T=teamCalc(o,r.rows,r.mem);const g=G[key];const rows=Object.keys(T).filter(k=>T[k].n).map(k=>({l:'กลุ่ม '+k,v:T[k].score,t:T[k].score+' / '+T[k].max,c:(+k===g)?'#5e2b97':'#0b7a60'}));if(rows.length)h+='<div class="card"><h3>กราฟคะแนนแต่ละกลุ่ม</h3>'+bars(rows,Math.max(1,...rows.map(x=>T[1].max||x.v)))+'</div>'}
@@ -287,17 +299,17 @@ UI.grp=async(n,g)=>{const o=SL[n-1],key=ak(o);try{await api('coop_lecture_member
 UI.regrp=n=>{const o=SL[n-1];delete G[ak(o)];lsSet('coop_grp',G);draw()};
 UI.page=(n,p)=>{PG[n]=p;draw()};
 /* ====== นำทาง ====== */
-UI.go=i=>{if(!SL[i])return;S.idx=i;UI.toc(0);if(S.host){draw();const t=SL[i],a={p_slide:i+1};if(t.act&&!RV[ak(t)]&&!(S.st.open_activity===ak(t)&&S.st.phase!=='idle')){a.p_activity=ak(t);a.p_phase='open';if(t.mode==='grp')a.p_groups_locked=false}hostSet(a).then(()=>hostBar()).catch(e=>toast('ส่งคำสั่งไม่สำเร็จ: '+e.message))}else{S.follow=(i+1===S.st.current_slide);draw()}};
+UI.go=i=>{if(!SL[i])return;S.idx=i;UI.toc(0);if(S.host){draw();const t=SL[i],a={p_slide:i+1};S.maxSeen=S.maxSeen||0;
+  if(t.act){if(i+1>S.maxSeen&&S.st.open_activity!==ak(t)){a.p_activity=ak(t);a.p_phase='open';a.p_groups_locked=false}}
+  else if(S.st.open_activity&&S.st.phase==='open')a.p_phase='revealed';
+  S.maxSeen=Math.max(S.maxSeen,i+1);hostSet(a).then(()=>{hostBar();draw()}).catch(e=>toast('ส่งคำสั่งไม่สำเร็จ: '+e.message))}else{S.follow=(i+1===S.st.current_slide);draw()}};
+UI.next=()=>{const o=SL[S.idx];if(S.host&&o.act&&S.st.open_activity===ak(o)&&S.st.phase==='open'){hs({p_phase:'revealed'});return}UI.go(Math.min(SL.length-1,S.idx+1))};
 UI.sec=i=>{const x=SL.find(s=>s.sec===i);if(x)UI.go(x.n-1)};
 UI.back=()=>{S.follow=true;S.idx=Math.max(0,Math.min(SL.length-1,S.st.current_slide-1));draw()};
 UI.toc=on=>{$('#drawer').classList.toggle('on',!!on);if(on)drawer()};
-UI.fs=d=>{S.fs=Math.max(.8,Math.min(1.8,+(S.fs+d).toFixed(2)));lsSet('coop_fs2',S.fs);document.documentElement.style.setProperty('--fs',S.fs)};
+UI.fs=d=>{S.fs=Math.max(.8,Math.min(2.2,+(S.fs+d).toFixed(2)));lsSet('coop_fs3',S.fs);document.documentElement.style.setProperty('--fs',S.fs)};
 /* ====== โหมดวิทยากร ====== */
-function hostBar(){const hb=$('#hostbar');if(!S.host||!S.pass){hb.style.display='none';return}hb.style.display='block';const o=SL[S.idx],st=S.st;
- let h='';
- if(o.act){const cur=st.open_activity===ak(o);h+=`<button class="btn pri" onclick="UI.hopen()">เปิดรับคำตอบ</button><button class="btn" onclick="UI.hset('closed')" ${cur&&st.phase==='open'?'':'disabled'}>ปิดรับ</button><button class="btn gr" onclick="UI.hset('revealed')" ${cur&&(st.phase==='open'||st.phase==='closed')?'':'disabled'}>เฉลย</button>`;
-  if(o.mode==='grp')h+=`<button class="btn" onclick="UI.hlock()">${st.groups_locked?'ปลดล็อกกลุ่ม':'ล็อกกลุ่ม'}</button>`}
- h+='<button class="btn" onclick="UI.hboard()">คะแนนทีม</button><button class="btn" onclick="UI.hreset()">รีเซ็ตข้อมูล</button>';$('#hostin').innerHTML=h}
+function hostBar(){const hb=$('#hostbar');if(hb)hb.style.display='none'}
 const hs=async a=>{try{await hostSet(a);hostBar();draw()}catch(e){toast('ส่งคำสั่งไม่สำเร็จ: '+e.message)}};
 UI.hopen=()=>{const o=SL[S.idx];const a={p_slide:o.n,p_activity:ak(o),p_phase:'open'};if(o.mode==='grp')a.p_groups_locked=false;hs(a)};
 UI.hset=p=>hs({p_phase:p});
@@ -313,9 +325,9 @@ UI.login=async()=>{const pw=$('#pw').value;try{const r=await api('rpc/coop_host_
 function loginModal(){$('#modal').innerHTML='<div class="modal"><div class="bx"><h3 style="margin-top:0">เข้าสู่โหมดวิทยากร</h3><label for="pw">รหัสผ่านวิทยากร</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')UI.login()"><div id="pwe" style="color:var(--er)"></div><div style="display:flex;gap:8px"><button class="btn pri" onclick="UI.login()">เข้าสู่ระบบ</button><a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="'+location.pathname+'">ดูแบบผู้เข้าร่วม</a></div></div></div>'}
 /* ====== เริ่มต้น ====== */
 function init(){document.documentElement.style.setProperty('--fs',S.fs);
- $('#bprev').onclick=()=>UI.go(Math.max(0,S.idx-1));$('#bnext').onclick=()=>UI.go(Math.min(SL.length-1,S.idx+1));$('#btoc').onclick=()=>UI.toc(1);$('#fsm').onclick=()=>UI.fs(-.1);$('#fsp').onclick=()=>UI.fs(.1);
+ $('#bprev').onclick=()=>UI.go(Math.max(0,S.idx-1));$('#bnext').onclick=()=>UI.next();$('#btoc').onclick=()=>UI.toc(1);$('#fsm').onclick=()=>UI.fs(-.1);$('#fsp').onclick=()=>UI.fs(.1);
  $('#drawer').onclick=e=>{if(e.target.id==='drawer')UI.toc(0)};
- document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName))return;if(e.key==='ArrowRight')UI.go(Math.min(SL.length-1,S.idx+1));if(e.key==='ArrowLeft')UI.go(Math.max(0,S.idx-1))});
+ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName))return;if(e.key==='ArrowRight')UI.next();if(e.key==='ArrowLeft')UI.go(Math.max(0,S.idx-1))});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollState()});
  draw();pollState().then(()=>{if(!S.host&&S.follow)UI.back()});
  setInterval(()=>{if(!document.hidden)pollState()},2500+Math.random()*700);
@@ -352,7 +364,7 @@ const vfmt=(v,r)=>v==null?'–':(Math.abs(v)>9999?'ผิดปกติ':(v<0?'
 function relDims(i){return DIMS.map((_,d)=>{const rs=RT.filter(r=>r.dim===d);return rs.reduce((s,r)=>{const a=r.p[i];const x=r.d>0?r.s/a:a/r.s;return s+Math.max(0.2,Math.min(1.6,isFinite(x)?x:1))},0)/rs.length})}
 const ONE=(t,k)=>({k,t});
 /* ====== ส่วนที่ 0: เริ่มต้น ====== */
-add({sec:0,nohead:1,title:'ปก',html:`<div class="cover"><div class="tag pu">โครงการ Mini สหกรณ์การเกษตร</div><h1>การวิเคราะห์งบการเงิน<br>และฐานะการเงินของสหกรณ์</h1><p class="dt">สำหรับผู้บริหารสหกรณ์การเกษตรภาคเหนือ</p><p class="dt"><b>12 ธันวาคม 2569</b></p><p class="dt">โดย อ.ดร. วิสุทธร จิตอารี</p><p class="mu">Chiang Mai University Business School</p><div style="margin:14px auto 0;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%"><style>.qrc svg{width:100% !important;height:auto !important;max-width:none !important;display:block}</style><div class="qrc" style="width:170px;max-width:60vw;background:#fff;padding:6px;border:1px solid var(--bd,#ddd);border-radius:12px">${window.QR_SVG}</div><b>สแกน QR เพื่อเข้าร่วม</b><span class="sm" style="word-break:break-all">${window.SITE_URL}</span><span class="sm mu">หน้าจอจะเลื่อนตามวิทยากร ดูย้อนหลังได้เอง ไม่ต้องล็อกอิน</span></div></div>`});
+add({sec:0,nohead:1,title:'ปก',html:`<style>.cvg{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center}.cvg .cover{text-align:left}.cvq{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.cvq .qrc{width:min(30vw,44vh,340px);background:#fff;padding:10px;border:1px solid #ddd;border-radius:14px}.qrc svg{width:100% !important;height:auto !important;max-width:none !important;display:block}@media(max-width:820px){.cvg{grid-template-columns:1fr}.cvg .cover{text-align:center}.cvq .qrc{width:min(70vw,300px)}}</style><div class="cvg"><div class="cover"><div class="tag pu">โครงการ Mini สหกรณ์การเกษตร</div><h1>การวิเคราะห์งบการเงิน<br>และฐานะการเงินของสหกรณ์</h1><p class="dt">สำหรับผู้บริหารสหกรณ์การเกษตรภาคเหนือ</p><p class="dt"><b>12 ธันวาคม 2569</b></p><p class="dt">โดย อ.ดร. วิสุทธร จิตอารี</p><p class="mu">Chiang Mai University Business School</p></div><div class="cvq"><div class="qrc">${window.QR_SVG}</div><b style="font-size:1.2rem">สแกน QR เพื่อเข้าร่วม</b><span class="sm" style="word-break:break-all">${window.SITE_URL}</span><span class="sm mu">หน้าจอเลื่อนตามวิทยากร ไม่ต้องล็อกอิน</span></div></div>`});
 add({sec:0,title:'วัตถุประสงค์และสารบัญ',render:()=>`<div class="grid g2"><div class="card pu"><h3>เมื่อจบการอบรม ท่านจะ</h3><ul><li>อ่านงบการเงินสหกรณ์การเกษตรทั้ง 4 ชุดได้อย่างถูกต้อง</li><li>ตีความอัตราส่วนทางการเงินโดยเทียบกับสหกรณ์ขนาดเดียวกัน</li><li>วิเคราะห์สาเหตุของผลการดำเนินงานและเสนอแนวทางแก้ไข</li><li>เข้าใจเกณฑ์การจัดชั้นสหกรณ์และจุดที่ต้องพัฒนา</li></ul></div><div class="card"><h3>สารบัญ</h3><ol style="margin:0;padding-left:1.3rem">${SEC.slice(1,8).map((s,i)=>`<li>${s.n}</li>`).join('')}</ol><p class="sm mu">ภาคผนวก: การจัดชั้นสหกรณ์ · เอกสารอ้างอิง</p></div></div>`});
 add({sec:0,act:1,mode:'ind',title:'ท่านคือใคร',topic:'โพล',intro:'',
  pre:()=>tbl(['ขนาดสหกรณ์การเกษตร (รายงานกรมตรวจบัญชีสหกรณ์)','จำนวนสหกรณ์','สินทรัพย์เฉลี่ยต่อแห่ง (ล้านบาท)','สมาชิกเฉลี่ย (คน)'],SZ.slice(0,5).map((s,i)=>[s,SZN[i].toLocaleString(),SZA[i],SZM[i].toLocaleString()]),{n:[1,2,3]}),
