@@ -347,7 +347,7 @@ UI.login=async()=>{const pw=$('#pw').value;try{const r=await api('rpc/coop_host_
 function loginModal(){$('#modal').innerHTML='<div class="modal"><div class="bx"><h3 style="margin-top:0">เข้าสู่โหมดวิทยากร</h3><label for="pw">รหัสผ่านวิทยากร</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')UI.login()"><div id="pwe" style="color:var(--er)"></div><div style="display:flex;gap:8px"><button class="btn pri" onclick="UI.login()">เข้าสู่ระบบ</button><a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="'+location.pathname+'">ดูแบบผู้เข้าร่วม</a></div></div></div>'}
 /* ====== เริ่มต้น ====== */
 function modeBtn(){const b=$('#modebtn');if(!b)return;b.className='modebtn'+(S.host&&S.pass?' on':'');b.title=S.host&&S.pass?'ออกจากโหมดวิทยากร':'เข้าสู่โหมดวิทยากร';b.setAttribute('aria-label',b.title);
- b.onclick=()=>{if(S.host&&S.pass){if(!confirm('ออกจากโหมดวิทยากร?'))return;sessionStorage.removeItem('coop_pw');location.href=location.pathname;location.reload()}else{location.href=location.pathname+'#host';location.reload()}}}
+ b.onclick=()=>{if(S.host){sessionStorage.removeItem('coop_pw');history.replaceState(null,'',location.pathname);location.reload()}else{history.replaceState(null,'',location.pathname+'#host');location.reload()}}}
 function init(){modeBtn();document.documentElement.style.setProperty('--fs',S.fs);
  $('#bprev').onclick=()=>UI.go(Math.max(0,S.idx-1));$('#bnext').onclick=()=>UI.next();$('#btoc').onclick=()=>UI.toc(1);$('#fsm').onclick=()=>UI.fs(-.1);$('#fsp').onclick=()=>UI.fs(.1);
  $('#drawer').onclick=e=>{if(e.target.id==='drawer')UI.toc(0)};
