@@ -225,9 +225,11 @@ async function api(p,o={}){const r=await fetch(SB+'/rest/v1/'+p,{...o,headers:{a
 function toast(m){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:10px 16px;border-radius:10px;z-index:90;max-width:90vw';document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3500)}
 async function hostSet(args){const r=await api('rpc/coop_host_set_state',{method:'POST',body:JSON.stringify({p_pass:S.pass,...args})});S.st=r;return r}
 async function pollState(){try{const r=await api('coop_lecture_state?select=*&id=eq.1');if(r&&r[0]){S.online=true;applyState(r[0])}}catch(e){S.online=false}foot()}
-function applyState(st){const old=S.st;S.st=st;S.maxSeen=Math.max(S.maxSeen||0,st.current_slide||0);if(st.phase==='revealed'&&st.open_activity){RV[st.open_activity]=1;lsSet('coop_rv',RV)}
+function applyState(st){const old=S.st;S.st=st;S.maxSeen=Math.max(S.maxSeen||0,st.current_slide||0);
+ const wasLive=!!S.live;if(!S.hb)S.hb={beat:st.host_beat,t:0};else if(st.host_beat!==S.hb.beat){S.hb.beat=st.host_beat;S.hb.t=Date.now()}
+ S.live=!!(st.host_on&&S.hb.t&&Date.now()-S.hb.t<30000);if(S.live&&!wasLive)S.follow=true;if(!S.live)S.follow=false;if(st.phase==='revealed'&&st.open_activity){RV[st.open_activity]=1;lsSet('coop_rv',RV)}
  let need=false;
- if(!S.host&&S.follow&&SL[st.current_slide-1]&&st.current_slide-1!==S.idx){S.idx=st.current_slide-1;need=true}
+ if(!S.host&&S.live&&S.follow&&SL[st.current_slide-1]&&st.current_slide-1!==S.idx){S.idx=st.current_slide-1;need=true}
  if(old.open_activity!==st.open_activity||old.phase!==st.phase||old.groups_locked!==st.groups_locked)need=true;
  if(need)draw();else{foot();banner()}}
 /* ====== การแสดงผลหลัก ====== */
@@ -240,7 +242,7 @@ function draw(){const o=SL[S.idx];const ch=lastIdx!==S.idx;lastIdx=S.idx;clearIn
  if(o.act)actTimer(o);else if(o.refresh){o.refresh(o);S.tm=setInterval(()=>o.refresh(o),6000)}}
 function chrome(){const o=SL[S.idx]; $('#ht2').textContent=SEC[o.sec].n+' · สไลด์ '+o.n+'/'+SL.length;foot();banner();hostBar();document.title=o.n+'. '+(o.title||'').replace(/<[^>]+>/g,'')+' | Mini สหกรณ์การเกษตร'}
 function foot(){const m=$('#fmid');if(!m)return;m.innerHTML=S.host?`<span class="dot ${S.online?'on':''}"></span>${SL[S.idx].act&&S.st.open_activity===ak(SL[S.idx])&&S.st.phase==='open'?'แตะ ▶ เพื่อเฉลย':'โหมดวิทยากร'} · ${S.idx+1}/${SL.length}`:`<span class="pg">${S.idx+1} / ${SL.length}</span>`}
-function banner(){const b=$('#banner');if(S.host){b.innerHTML='';return}b.innerHTML=S.follow?`<button class="fol on" disabled><span class="dot on"></span> กำลังตามวิทยากร</button>`:`<button class="fol" onclick="UI.back()">↩ ตามวิทยากร</button>`}
+function banner(){const b=$('#banner');if(S.host||!S.live){b.innerHTML='';return}b.innerHTML=S.follow?`<button class="fol on" onclick="UI.unfollow()"><span class="dot on"></span> ตามวิทยากรอยู่ · แตะเพื่อดูเอง</button>`:`<button class="fol" onclick="UI.back()">↩ ตามวิทยากร</button>`}
 function drawer(){const el=$('#drawerpn');let h='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem">สารบัญ</b><button class="btn sm" onclick="UI.toc(0)">ปิด</button></div>';
  SEC.forEach((s,i)=>{const L=SL.filter(x=>x.sec===i);if(!L.length)return;h+=`<h3>${s.n}</h3>`+L.map(x=>`<button class="li ${x.n-1===S.idx?'on':''}" onclick="UI.go(${x.n-1})"><span class="no">${x.n}</span><span>${(x.toc||x.title||'').replace(/<[^>]+>/g,'')}${x.act?(x.mode==='grp'?' <span class="tag gr">กลุ่ม</span>':' <span class="tag pu">บุคคล</span>'):''}</span></button>`).join('')});el.innerHTML=h}
 /* ====== กิจกรรม ====== */
@@ -343,20 +345,23 @@ async function scoreboard(){const grp=SL.filter(x=>x.act&&x.mode==='grp'&&hasCor
 UI.hboard=async()=>{const m=$('#modal');m.innerHTML='<div class="modal"><div class="bx">กำลังโหลด…</div></div>';const sb=await scoreboard();const rows=Object.keys(sb.tot).map(g=>({g,s:sb.tot[g].s,m:sb.tot[g].m})).sort((a,b)=>b.s-a.s);
  m.innerHTML=`<div class="modal" onclick="if(event.target===this)UI.mclose()"><div class="bx" style="max-width:520px"><h3 style="margin-top:0">กระดานคะแนนทีม</h3>${bars(rows.map((r,i)=>({l:`${i+1}. กลุ่ม ${r.g}`,v:r.s,t:r.s+' คะแนน',c:i===0?'#0b7a60':''})),Math.max(1,...rows.map(r=>r.s)))}<div class="sm mu">รวมจาก ${sb.grp.length} กิจกรรมกลุ่ม นับเฉพาะข้อที่มีเฉลย</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" onclick="UI.hboard()">รีเฟรช</button><button class="btn pri" onclick="UI.mclose()">ปิด</button></div></div></div>`};
 UI.mclose=()=>{$('#modal').innerHTML=''};
-UI.login=async()=>{const pw=$('#pw').value;try{const r=await api('rpc/coop_host_set_state',{method:'POST',body:JSON.stringify({p_pass:pw})});S.pass=pw;sessionStorage.setItem('coop_pw',pw);S.st=r;S.idx=Math.max(0,Math.min(SL.length-1,r.current_slide-1));UI.mclose();draw()}catch(e){$('#pwe').textContent='รหัสผ่านไม่ถูกต้อง หรือเชื่อมต่อไม่ได้'}};
+UI.login=async()=>{const pw=$('#pw').value;try{const r=await api('rpc/coop_host_set_state',{method:'POST',body:JSON.stringify({p_pass:pw})});S.pass=pw;sessionStorage.setItem('coop_pw',pw);UI.ping(true);S.st=r;S.idx=Math.max(0,Math.min(SL.length-1,r.current_slide-1));UI.mclose();draw()}catch(e){$('#pwe').textContent='รหัสผ่านไม่ถูกต้อง หรือเชื่อมต่อไม่ได้'}};
 function loginModal(){$('#modal').innerHTML='<div class="modal"><div class="bx"><h3 style="margin-top:0">เข้าสู่โหมดวิทยากร</h3><label for="pw">รหัสผ่านวิทยากร</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')UI.login()"><div id="pwe" style="color:var(--er)"></div><div style="display:flex;gap:8px"><button class="btn pri" onclick="UI.login()">เข้าสู่ระบบ</button><button class="btn" onclick="UI.exitHost()">ดูแบบผู้เข้าร่วม</button></div></div></div>'}
 /* ====== เริ่มต้น ====== */
 function modeBtn(){const b=$('#modebtn');if(!b)return;b.className='modebtn'+(S.host&&S.pass?' on':'');b.title=S.host&&S.pass?'ออกจากโหมดวิทยากร':'เข้าสู่โหมดวิทยากร';b.setAttribute('aria-label',b.title);
  b.onclick=()=>{if(S.host){UI.exitHost()}else{location.replace(location.pathname+'?v='+Date.now()+'#host')}}}
-UI.exitHost=()=>{sessionStorage.removeItem('coop_pw');location.replace(location.pathname+'?v='+Date.now())};
+UI.unfollow=()=>{S.follow=false;toast('ปิดการตามวิทยากรแล้ว เลื่อนดูหน้าอื่นได้เอง');chrome()};
+UI.ping=on=>S.pass?api('rpc/coop_host_ping',{method:'POST',body:JSON.stringify({p_pass:S.pass,p_on:on})}).catch(()=>{}):Promise.resolve();
+UI.exitHost=()=>{const go=()=>{sessionStorage.removeItem('coop_pw');location.replace(location.pathname+'?v='+Date.now())};if(S.pass){Promise.race([UI.ping(false),new Promise(r=>setTimeout(r,1500))]).then(go)}else go()};
 function init(){modeBtn();document.documentElement.style.setProperty('--fs',S.fs);
  $('#bprev').onclick=()=>UI.go(Math.max(0,S.idx-1));$('#bnext').onclick=()=>UI.next();$('#btoc').onclick=()=>UI.toc(1);$('#fsm').onclick=()=>UI.fs(-.1);$('#fsp').onclick=()=>UI.fs(.1);
  $('#drawer').onclick=e=>{if(e.target.id==='drawer')UI.toc(0)};
  document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName))return;if(e.key==='ArrowRight')UI.next();if(e.key==='ArrowLeft')UI.go(Math.max(0,S.idx-1))});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollState()});
- draw();pollState().then(()=>{if(!S.host&&S.follow)UI.back()});
+ draw();pollState().then(()=>{if(!S.host&&S.live&&S.follow)UI.back()});
  setInterval(()=>{if(!document.hidden)pollState()},2500+Math.random()*700);
  if(S.host&&!S.pass)loginModal();
+ setInterval(()=>{if(S.host&&S.pass)UI.ping(true)},5000);
  if(S.host&&S.pass)api('rpc/coop_host_set_state',{method:'POST',body:JSON.stringify({p_pass:S.pass})}).then(r=>{S.st=r;S.idx=Math.max(0,Math.min(SL.length-1,r.current_slide-1));draw()}).catch(()=>{S.pass='';sessionStorage.removeItem('coop_pw');loginModal()})}
 
 /* ====== ข้อมูลอ้างอิง ====== */
