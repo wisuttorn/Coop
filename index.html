@@ -194,7 +194,7 @@ window.SITE_URL="https://wisuttorn.github.io/Coop/";
 <script>
 'use strict';
 /* ====== ตั้งค่า Supabase (กุญแจ anon ออกแบบให้ใช้ฝั่งเบราว์เซอร์ได้ ความปลอดภัยอยู่ที่ RLS) ====== */
-const APP_VER='2026-12-11 g';
+const APP_VER='2026-12-11 h';
 const SB='https://lelzirnuedupipddgazw.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlbHppcm51ZWR1cGlwZGRnYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTA2MjgsImV4cCI6MjExMTc2NjYyOH0.6mVAmwY35BEjiXTUtzMdIZlToMD2ejPIvcHo77Gl13Q';
 const $=(s,r=document)=>r.querySelector(s);
@@ -365,7 +365,11 @@ function modeBtn(){const b=$('#modebtn');if(!b)return;b.className='modebtn'+(S.h
  b.onclick=()=>{if(S.host){UI.exitHost()}else{location.replace(location.pathname+'?v='+Date.now()+'#host')}}}
 UI.unfollow=()=>{S.follow=false;toast('ปิดการตามวิทยากรแล้ว เลื่อนดูหน้าอื่นได้เอง');chrome()};
 UI.ping=on=>S.pass?api('rpc/coop_host_ping',{method:'POST',body:JSON.stringify({p_pass:S.pass,p_on:on})}).catch(()=>{}):Promise.resolve();
-UI.exitHost=()=>{const go=()=>{sessionStorage.removeItem('coop_pw');location.replace(location.pathname+'?v='+Date.now())};if(S.pass){Promise.race([UI.ping(false),new Promise(r=>setTimeout(r,1500))]).then(go)}else go()};
+UI.exitHost=()=>{const go=()=>{sessionStorage.removeItem('coop_pw');location.replace(location.pathname+'?v='+Date.now())};
+ if(!S.pass){go();return}
+ if(!confirm('ออกจากโหมดวิทยากร? ระบบจะล้างผลการตอบและกลุ่มทั้งหมดของการอบรมนี้'))return;
+ const rs=api('rpc/coop_host_reset',{method:'POST',body:JSON.stringify({p_pass:S.pass})}).then(()=>UI.ping(false)).catch(e=>{toast('ล้างข้อมูลไม่สำเร็จ: '+e.message);return UI.ping(false)});
+ Promise.race([rs,new Promise(r=>setTimeout(r,4000))]).then(go)};
 function init(){modeBtn();document.documentElement.style.setProperty('--fs',S.fs);
  $('#bprev').onclick=()=>UI.go(Math.max(0,S.idx-1));$('#bnext').onclick=()=>UI.next();$('#btoc').onclick=()=>UI.toc(1);$('#fsm').onclick=()=>UI.fs(-.1);$('#fsp').onclick=()=>UI.fs(.1);
  $('#drawer').onclick=e=>{if(e.target.id==='drawer')UI.toc(0)};
