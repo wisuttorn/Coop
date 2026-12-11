@@ -194,7 +194,7 @@ window.SITE_URL="https://wisuttorn.github.io/Coop/";
 <script>
 'use strict';
 /* ====== ตั้งค่า Supabase (กุญแจ anon ออกแบบให้ใช้ฝั่งเบราว์เซอร์ได้ ความปลอดภัยอยู่ที่ RLS) ====== */
-const APP_VER='2026-12-11 f';
+const APP_VER='2026-12-11 g';
 const SB='https://lelzirnuedupipddgazw.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlbHppcm51ZWR1cGlwZGRnYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTA2MjgsImV4cCI6MjExMTc2NjYyOH0.6mVAmwY35BEjiXTUtzMdIZlToMD2ejPIvcHo77Gl13Q';
 const $=(s,r=document)=>r.querySelector(s);
@@ -337,7 +337,7 @@ UI.regrp=n=>{const o=SL[n-1];delete G[ak(o)];lsSet('coop_grp',G);draw()};
 UI.page=(n,p)=>{PG[n]=p;draw()};
 /* ====== นำทาง ====== */
 UI.go=i=>{if(!SL[i])return;S.idx=i;UI.toc(0);if(S.host){draw();const t=SL[i],a={p_slide:i+1};S.maxSeen=S.maxSeen||0;
-  if(t.act){if(i+1>S.maxSeen&&S.st.open_activity!==ak(t)){a.p_activity=ak(t);a.p_phase='open';a.p_groups_locked=false}}
+  if(t.act){if(S.st.open_activity!==ak(t)){a.p_activity=ak(t);a.p_phase='open';a.p_groups_locked=false}}
   else if(S.st.open_activity&&S.st.phase==='open')a.p_phase='revealed';
   S.maxSeen=Math.max(S.maxSeen,i+1);hostSet(a).then(()=>{hostBar();draw()}).catch(e=>toast('ส่งคำสั่งไม่สำเร็จ: '+e.message))}else{S.follow=(i+1===S.st.current_slide);draw()}};
 UI.next=()=>{const o=SL[S.idx];if(S.host&&o.act&&S.st.open_activity===ak(o)&&S.st.phase==='open'){hs({p_phase:'revealed'});return}UI.go(Math.min(SL.length-1,S.idx+1))};
