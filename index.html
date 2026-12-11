@@ -194,7 +194,7 @@ window.SITE_URL="https://wisuttorn.github.io/Coop/";
 <script>
 'use strict';
 /* ====== ตั้งค่า Supabase (กุญแจ anon ออกแบบให้ใช้ฝั่งเบราว์เซอร์ได้ ความปลอดภัยอยู่ที่ RLS) ====== */
-const APP_VER='2026-12-10 e';
+const APP_VER='2026-12-11 f';
 const SB='https://lelzirnuedupipddgazw.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxlbHppcm51ZWR1cGlwZGRnYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTA2MjgsImV4cCI6MjExMTc2NjYyOH0.6mVAmwY35BEjiXTUtzMdIZlToMD2ejPIvcHo77Gl13Q';
 const $=(s,r=document)=>r.querySelector(s);
@@ -207,7 +207,7 @@ const cid=lsGet('coop_cid',null)||(()=>{const v=uuid();lsSet('coop_cid',v);retur
 const SEC=[{n:'เริ่มต้น'},{n:'งบการเงิน 4 ประเภท'},{n:'งบฐานะการเงิน'},{n:'ผลการดำเนินงานและกระแสเงินสด'},{n:'อัตราส่วนและค่าเฉลี่ยกลุ่ม'},{n:'กรณีศึกษา'},{n:'การจัดสรรกำไร'},{n:'สรุป'},{n:'ภาคผนวก'},{n:'เอกสารอ้างอิง'}];
 const PH={idle:'รอวิทยากรเปิดรับคำตอบ',open:'เปิดรับคำตอบ',closed:'ปิดรับคำตอบแล้ว',revealed:'เฉลยแล้ว'};
 const S={idx:0,follow:true,host:/#host|[?&]host/.test(location.href),pass:sessionStorage.getItem('coop_pw')||'',st:{current_slide:1,open_activity:null,phase:'idle',groups_locked:false},online:false,fs:lsGet('coop_fs3',1.5),tm:null};
-const A=lsGet('coop_ans',{}),G=lsGet('coop_grp',{}),RV=lsGet('coop_rv',{}),PG={},SENT={},RES={},LS={};
+const A=lsGet('coop_ans',{}),G=lsGet('coop_grp',{}),RV={},PG={},SENT={},RES={},LS={};
 const SL=[];
 function add(o){o.n=SL.length+1;SL.push(o);return o}
 const ak=o=>'s'+o.n;
@@ -286,7 +286,15 @@ function paintDist(o){const key=ak(o);const r=RES[key];if(!r)return;const ph=eff
   if(S.host){tm.innerHTML=''}
   else if(show){const g=G[key];if(g&&T[g]){const mine=A[key]||{};tm.innerHTML=`<div class="card gr"><h3>กลุ่ม ${g} ได้ ${T[g].score}/${T[g].max} คะแนน</h3><div class="sm">คำตอบของกลุ่มคือตัวเลือกที่สมาชิกเลือกมากที่สุด คำตอบที่ตรงกับเฉลยจึงนับเป็นคะแนนกลุ่ม</div></div>`;o.items.forEach(it=>{const e=$(`#dist-${o.n}-${it.k}`);if(e&&T[g].ans[it.k]!==undefined){const ta=T[g].ans[it.k];const names=(Array.isArray(ta)?ta:[ta]).map(v=>(it.opts.find(x=>x.k===v)||{t:v}).t).join(' / ');const ok=it.correct!==undefined&&(it.type==='single'?ta===it.correct:ta.some(v=>it.correct.includes(v)));e.innerHTML=`<div class="sm"><b>คำตอบของกลุ่ม:</b> ${names} ${it.correct!==undefined?(ok?'<span class="tag ok">ถูก</span>':'<span class="tag er">ไม่ตรงเฉลย</span>'):''}</div>`+e.innerHTML}})}}}
  else if(!S.host&&ph==='revealed'&&hasCorrect(o)){const mine=A[key]||{};let s=0,m=0;o.items.forEach(it=>{if(it.correct===undefined)return;m+=it.type==='single'?1:Math.min(it.max,it.correct.length);const a=mine[it.k];if(a!==undefined)s+=it.type==='single'?(a===it.correct?1:0):a.filter(v=>it.correct.includes(v)).length});tm.innerHTML=`<div class="card gr"><h3>คะแนนของท่าน ${s}/${m}</h3></div>`}}
-function actTimer(o){const ph=effPhase(o);const key=ak(o);
+const SYNC={};
+async function syncMine(o){const key=ak(o);if(S.host||(SYNC[key]&&Date.now()-SYNC[key]<15000))return;SYNC[key]=Date.now();
+ const snapA=JSON.stringify(A[key]||{}),snapG=G[key]||0;let ch=false;
+ try{const rows=await api(`coop_lecture_answers?activity_key=eq.${key}&client_id=eq.${cid}&select=item_key,answer&limit=100`);const a={};rows.forEach(r=>a[r.item_key]=r.answer);
+  if(JSON.stringify(A[key]||{})===snapA&&JSON.stringify(a)!==snapA){if(Object.keys(a).length)A[key]=a;else delete A[key];lsSet('coop_ans',A);ch=true}
+  if(o.mode==='grp'){const m=await api(`coop_lecture_members?activity_key=eq.${key}&client_id=eq.${cid}&select=group_no&limit=1`);const g=(m[0]&&m[0].group_no)||0;if((G[key]||0)===snapG&&g!==snapG){if(g)G[key]=g;else delete G[key];lsSet('coop_grp',G);ch=true}}
+ }catch(e){}
+ if(ch&&SL[S.idx]===o)draw()}
+function actTimer(o){syncMine(o);const ph=effPhase(o);const key=ak(o);
  const tick=async()=>{try{if(S.host||ph==='revealed'||o.showDist){await fetchRes(o);paintDist(o)}
   if(o.mode==='grp'&&!S.host&&!G[key]&&ph==='open'&&!S.st.groups_locked){const m=await api(`coop_lecture_members?activity_key=eq.${key}&select=group_no&limit=1000`);const c={};m.forEach(x=>c[x.group_no]=(c[x.group_no]||0)+1);for(let g=1;g<=7;g++){const e=$(`#gc-${g}`);if(e)e.textContent=(c[g]||0)+' คน'}}}catch(e){}};
  tick();if(S.host||ph==='revealed'||(o.mode==='grp'&&!G[key]&&ph==='open')||o.showDist)S.tm=setInterval(tick,S.host?2000:4000)}
